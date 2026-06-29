@@ -17,6 +17,9 @@ app.get('/', (req, res) => {
 const classesRouter = require('./routes/classes');
 app.use('/classes', classesRouter);
 
+const studentsRouter = require('./routes/students');
+app.use('/students', studentsRouter);
+
 const PORT = 3000;
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
