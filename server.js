@@ -20,6 +20,12 @@ app.use('/classes', classesRouter);
 const studentsRouter = require('./routes/students');
 app.use('/students', studentsRouter);
 
+const paymentsRouter = require('./routes/payments');
+app.use('/payments', paymentsRouter);
+
+const deadlinesRouter = require('./routes/deadlines');
+app.use('/deadlines', deadlinesRouter);
+
 const PORT = 3000;
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
