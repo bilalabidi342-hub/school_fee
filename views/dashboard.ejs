@@ -1,0 +1,56 @@
+<div class="page-header">
+  <h1>Dashboard</h1>
+  <p>Overview for <%= monthName %> <%= year %></p>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="label">Total Students</div>
+    <div class="value"><%= totalStudents %></div>
+    <div class="sub">Active this month</div>
+  </div>
+  <div class="stat-card green">
+    <div class="label">Paid</div>
+    <div class="value"><%= totalPaid %></div>
+    <div class="sub">Fee collected</div>
+  </div>
+  <div class="stat-card red">
+    <div class="label">Defaulters</div>
+    <div class="value"><%= totalUnpaid %></div>
+    <div class="sub">Yet to pay</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="label">Total Collected</div>
+    <div class="value">Rs <%= totalCollected.toLocaleString() %></div>
+    <div class="sub">This month</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Quick Actions</h3>
+  <div class="btn-row">
+    <a href="/payments/record" class="btn btn-primary">💳 Record a Payment</a>
+    <a href="/payments/defaulters?year=<%= year %>&month=<%= month %>" class="btn btn-danger">⚠️ View Defaulters</a>
+    <a href="/students/add" class="btn btn-success">➕ Add New Student</a>
+    <form method="POST" action="/payments/generate" style="display:inline">
+      <input type="hidden" name="year" value="<%= year %>"/>
+      <input type="hidden" name="month" value="<%= month %>"/>
+      <button type="submit" class="btn btn-secondary">🔄 Generate This Month's Rows</button>
+    </form>
+  </div>
+</div>
+
+<% if (deadline) { %>
+<div class="card">
+  <h3>This Month's Deadline</h3>
+  <p style="font-size:15px;">Fee due date for <%= monthName %>: <strong><%= deadline.due_date %></strong>
+  <% if (isPastDeadline) { %>
+    <span class="badge badge-red" style="margin-left:8px">Past due — fines apply</span>
+  <% } else { %>
+    <span class="badge badge-green" style="margin-left:8px">On time</span>
+  <% } %>
+  </p>
+</div>
+<% } else { %>
+<div class="alert alert-warning">⚠️ No deadline set for <%= monthName %> yet. <a href="/deadlines/manage">Set it here.</a></div>
+<% } %>

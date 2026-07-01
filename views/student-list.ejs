@@ -1,0 +1,61 @@
+<div class="page-header">
+  <h1>All Students</h1>
+  <p>Browse and filter all enrolled students</p>
+</div>
+
+<div class="card">
+  <form method="GET" action="/students/manage">
+    <div class="filter-bar">
+      <div class="form-group">
+        <label>Filter by Class</label>
+        <select name="class_id" onchange="this.form.submit()">
+          <option value="">All Classes</option>
+          <% classes.forEach(cls => { %>
+            <option value="<%= cls.id %>" <%= selectedClass == cls.id ? 'selected' : '' %>>
+              <%= cls.name %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <a href="/students/add" class="btn btn-primary" style="margin-bottom:1px">➕ Add New Student</a>
+    </div>
+  </form>
+
+  <% if (students.length === 0) { %>
+    <div class="alert alert-info">No students found. <a href="/students/add">Add your first student.</a></div>
+  <% } else { %>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Roll No</th>
+          <th>Name</th>
+          <th>Father's Name</th>
+          <th>Class</th>
+          <th>Monthly Fee</th>
+          <th>Status</th>
+          <th>Admitted</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% students.forEach(s => { %>
+        <tr>
+          <td><%= s.roll_number %></td>
+          <td><strong><%= s.name %></strong></td>
+          <td><%= s.father_name || '—' %></td>
+          <td><span class="badge badge-yellow"><%= s.class_name %></span></td>
+          <td>Rs <%= Number(s.monthly_fee).toLocaleString() %></td>
+          <td>
+            <span class="badge <%= s.status === 'active' ? 'badge-green' : 'badge-gray' %>">
+              <%= s.status %>
+            </span>
+          </td>
+          <td><%= s.admission_date %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <p style="margin-top:12px; font-size:13px; color:#888;"><%= students.length %> student(s) found</p>
+  <% } %>
+</div>

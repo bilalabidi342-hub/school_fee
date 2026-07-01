@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title><%= title %> — IIUI Fee Manager</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>IIUI Fee Manager</h2>
+      <p>Admin Panel</p>
+    </div>
+    <nav>
+      <span class="nav-section">Main</span>
+      <a href="/" class="<%= page === 'dashboard' ? 'active' : '' %>">📊 Dashboard</a>
+
+      <span class="nav-section">Students</span>
+      <a href="/students/manage" class="<%= page === 'students' ? 'active' : '' %>">🎓 All Students</a>
+      <a href="/students/add" class="<%= page === 'add-student' ? 'active' : '' %>">➕ Add Student</a>
+
+      <span class="nav-section">Fees</span>
+      <a href="/payments/record" class="<%= page === 'record-payment' ? 'active' : '' %>">💳 Record Payment</a>
+      <a href="/payments/defaulters" class="<%= page === 'defaulters' ? 'active' : '' %>">⚠️ Defaulters</a>
+      <a href="/payments/monthly-summary" class="<%= page === 'summary' ? 'active' : '' %>">📈 Monthly Summary</a>
+
+      <span class="nav-section">Settings</span>
+      <a href="/deadlines/manage" class="<%= page === 'deadlines' ? 'active' : '' %>">📅 Fee Deadlines</a>
+      <a href="/classes/manage" class="<%= page === 'classes' ? 'active' : '' %>">🏫 Manage Classes</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <%- body %>
+  </main>
+
+</div>
+</body>
+</html>
