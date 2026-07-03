@@ -41,7 +41,7 @@
         <% students.forEach(s => { %>
         <tr>
           <td><%= s.roll_number %></td>
-          <td><strong><%= s.name %></strong></td>
+          <td><a href="/students/profile/<%= s.id %>" style="color:#1a1a1a; font-weight:600; text-decoration:none;"><%= s.name %></a></td>
           <td><%= s.father_name || '—' %></td>
           <td><span class="badge badge-yellow"><%= s.class_name %></span></td>
           <td>Rs <%= Number(s.monthly_fee).toLocaleString() %></td>

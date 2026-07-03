@@ -3,28 +3,58 @@
   <p>Fill in all details to enroll a student</p>
 </div>
 
-<div class="card" style="max-width: 600px;">
-  <% if (error) { %>
-    <div class="alert alert-error">❌ <%= error %></div>
-  <% } %>
-  <% if (success) { %>
-    <div class="alert alert-success">✅ <%= success %></div>
-  <% } %>
+<div class="card" style="max-width:680px;">
+  <% if (error) { %><div class="alert alert-error">❌ <%= error %></div><% } %>
+  <% if (success) { %><div class="alert alert-success">✅ <%= success %></div><% } %>
 
   <form method="POST" action="/students/add">
+
+    <p style="font-weight:600; margin-bottom:14px; color:#1a1a1a;">Personal Information</p>
     <div class="form-grid">
       <div class="form-group">
         <label>Student Name *</label>
-        <input type="text" name="name" placeholder="e.g. Ahmed Raza" required />
+        <input type="text" name="name" placeholder="Full name" required />
       </div>
       <div class="form-group">
-        <label>Father's Name</label>
-        <input type="text" name="father_name" placeholder="e.g. Raza Khan" />
+        <label>Gender *</label>
+        <select name="gender" required>
+          <option value="">Select gender</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select>
       </div>
+      <div class="form-group">
+        <label>Date of Birth</label>
+        <input type="date" name="date_of_birth" />
+      </div>
+      <div class="form-group">
+        <label>Any Allergy?</label>
+        <input type="text" name="allergy" placeholder="e.g. Peanuts, Dust (or leave blank)" />
+      </div>
+    </div>
+
+    <p style="font-weight:600; margin:20px 0 14px; color:#1a1a1a;">Family Information</p>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Father's Name</label>
+        <input type="text" name="father_name" placeholder="Father's full name" />
+      </div>
+      <div class="form-group">
+        <label>Father's NIC <span style="color:#888;font-weight:400;">(for sibling detection)</span></label>
+        <input type="text" name="father_nic" placeholder="e.g. 42101-1234567-1" />
+      </div>
+      <div class="form-group">
+        <label>Mother's Name</label>
+        <input type="text" name="mother_name" placeholder="Mother's full name" />
+      </div>
+    </div>
+
+    <p style="font-weight:600; margin:20px 0 14px; color:#1a1a1a;">Academic Information</p>
+    <div class="form-grid">
       <div class="form-group">
         <label>Class *</label>
         <select name="class_id" required>
-          <option value="">Select a class</option>
+          <option value="">Select class</option>
           <% classes.forEach(cls => { %>
             <option value="<%= cls.id %>"><%= cls.name %></option>
           <% }) %>
@@ -35,14 +65,23 @@
         <input type="text" name="roll_number" placeholder="e.g. 01" required />
       </div>
       <div class="form-group">
-        <label>Monthly Fee (Rs) *</label>
-        <input type="number" name="monthly_fee" placeholder="e.g. 3500" min="0" required />
+        <label>Previous School</label>
+        <input type="text" name="previous_school" placeholder="Name of previous school" />
       </div>
       <div class="form-group">
         <label>Admission Date *</label>
         <input type="date" name="admission_date" required />
       </div>
     </div>
+
+    <p style="font-weight:600; margin:20px 0 14px; color:#1a1a1a;">Fee Information</p>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Monthly Fee (Rs) *</label>
+        <input type="number" name="monthly_fee" placeholder="e.g. 3500" min="0" required />
+      </div>
+    </div>
+
     <div class="btn-row">
       <button type="submit" class="btn btn-primary">✅ Save Student</button>
       <a href="/students/manage" class="btn btn-secondary">Cancel</a>

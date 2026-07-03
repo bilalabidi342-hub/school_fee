@@ -223,5 +223,123 @@ router.post('/:id/pay', (req, res) => {
 });
 
 
+// PAGE: record payment
+router.get('/record', (req, res) => {
+  const classes = db.prepare('SELECT * FROM classes ORDER BY id').all();
+  const banks = db.prepare('SELECT * FROM banks').all();
+  const { student_id, year, month } = req.query;
+
+  let student = null;
+  let payment = null;
+  let deadline = null;
+  let isPastDeadline = false;
+
+  const now = new Date();
+  const selectedYear = parseInt(year || now.getFullYear());
+  const selectedMonth = parseInt(month || (now.getMonth() + 1));
+
+  if (student_id) {
+    student = db.prepare(`
+      SELECT students.*, classes.name AS class_name
+      FROM students
+      JOIN classes ON students.class_id = classes.id
+      WHERE students.id = ?
+    `).get(student_id);
+
+    if (student) {
+      payment = db.prepare(`
+        SELECT * FROM payments
+        WHERE student_id = ? AND year = ? AND month = ?
+      `).get(student_id, selectedYear, selectedMonth);
+
+      deadline = db.prepare(`
+        SELECT * FROM fee_deadlines WHERE year = ? AND month = ?
+      `).get(selectedYear, selectedMonth);
+
+      const today = new Date().toISOString().split('T')[0];
+      isPastDeadline = deadline && today > deadline.due_date;
+    }
+  }
+
+  const ejs = require('ejs');
+  const path = require('path');
+  ejs.renderFile(
+    path.join(__dirname, '../views/record-payment.ejs'),
+    {
+      classes, banks, student, payment, deadline,
+      isPastDeadline, selectedYear, selectedMonth,
+      error: req.query.error || null,
+      success: req.query.success || null
+    },
+    {},
+    (err, str) => {
+      if (err) { console.error(err); return res.status(500).send(err.message); }
+      res.render('layout', { title: 'Record Payment', page: 'record-payment', body: str });
+    }
+  );
+});
+
+// PAGE: search students by name or roll number (used by record payment search)
+router.get('/search-students', (req, res) => {
+  const { q } = req.query;
+  if (!q || q.trim().length < 1) return res.json([]);
+
+  const results = db.prepare(`
+    SELECT students.id, students.name, students.roll_number,
+           students.monthly_fee, classes.name AS class_name
+    FROM students
+    JOIN classes ON students.class_id = classes.id
+    WHERE students.status = 'active'
+      AND (students.name LIKE ? OR students.roll_number LIKE ?)
+    ORDER BY classes.id, students.roll_number
+    LIMIT 10
+  `).all(`%${q}%`, `%${q}%`);
+
+  res.json(results);
+});
+
+// POST: mark payment as paid (page version - redirects back)
+router.post('/record', (req, res) => {
+  const { payment_id, bank_used, paid_date, student_id, year, month } = req.body;
+
+  if (!payment_id || !bank_used) {
+    return res.redirect(`/payments/record?student_id=${student_id}&year=${year}&month=${month}&error=Bank+is+required`);
+  }
+
+  const payment = db.prepare('SELECT * FROM payments WHERE id = ?').get(payment_id);
+  if (!payment) {
+    return res.redirect(`/payments/record?error=Payment+record+not+found`);
+  }
+  if (payment.status === 'paid') {
+    return res.redirect(`/payments/record?student_id=${student_id}&year=${year}&month=${month}&error=Already+marked+as+paid`);
+  }
+
+  const actualPaidDate = paid_date || new Date().toISOString().split('T')[0];
+
+  let fineAmount = 0;
+  const deadline = db.prepare(`
+    SELECT * FROM fee_deadlines WHERE year = ? AND month = ?
+  `).get(payment.year, payment.month);
+
+  if (deadline) {
+    const deadlineDate = new Date(deadline.due_date);
+    const paymentDate = new Date(actualPaidDate);
+    if (paymentDate > deadlineDate) {
+      fineAmount = payment.amount_due * 0.10;
+    }
+  }
+
+  const totalPaid = payment.amount_due + fineAmount;
+  const receiptNumber = `REC-${payment.year}-${payment.month}-${payment.id}`;
+
+  db.prepare(`
+    UPDATE payments
+    SET status = 'paid', fine_amount = ?, amount_paid = ?,
+        paid_date = ?, bank_used = ?, receipt_number = ?
+    WHERE id = ?
+  `).run(fineAmount, totalPaid, actualPaidDate, bank_used, receiptNumber, payment.id);
+
+  res.redirect(`/payments/record?student_id=${student_id}&year=${year}&month=${month}&success=Payment+recorded+successfully.+Receipt:+${receiptNumber}`);
+});
 
 module.exports = router;

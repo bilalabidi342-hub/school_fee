@@ -1,0 +1,117 @@
+<div class="page-header">
+  <h1><%= student.name %></h1>
+  <p><%= student.class_name %> — Roll No. <%= student.roll_number %></p>
+</div>
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:24px;">
+
+  <div class="card">
+    <h3>👤 Personal Details</h3>
+    <table style="font-size:14px;">
+      <tbody>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;width:140px;">Full Name</td><td><strong><%= student.name %></strong></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Gender</td><td><%= student.gender || '—' %></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Date of Birth</td><td><%= student.date_of_birth || '—' %></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Allergy</td>
+          <td>
+            <% if (student.allergy) { %>
+              <span class="badge badge-red"><%= student.allergy %></span>
+            <% } else { %>
+              <span style="color:#888;">None</span>
+            <% } %>
+          </td>
+        </tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Status</td>
+          <td><span class="badge <%= student.status === 'active' ? 'badge-green' : 'badge-gray' %>"><%= student.status %></span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>👨‍👩‍👧 Family Details</h3>
+    <table style="font-size:14px;">
+      <tbody>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;width:140px;">Father's Name</td><td><%= student.father_name || '—' %></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Father's NIC</td><td><%= student.father_nic || '—' %></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Mother's Name</td><td><%= student.mother_name || '—' %></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>🏫 Academic Details</h3>
+    <table style="font-size:14px;">
+      <tbody>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;width:140px;">Class</td><td><span class="badge badge-yellow"><%= student.class_name %></span></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Roll Number</td><td><%= student.roll_number %></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Monthly Fee</td><td><strong>Rs <%= Number(student.monthly_fee).toLocaleString() %></strong></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Admission Date</td><td><%= student.admission_date %></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Previous School</td><td><%= student.previous_school || '—' %></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>👥 Siblings</h3>
+    <% if (!student.father_nic) { %>
+      <p style="color:#888; font-size:14px;">No father NIC on record — add it to enable sibling detection.</p>
+    <% } else if (siblings.length === 0) { %>
+      <p style="color:#888; font-size:14px;">No siblings found in the system.</p>
+    <% } else { %>
+      <% siblings.forEach(sib => { %>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #f0f0e8;">
+          <div>
+            <a href="/students/profile/<%= sib.id %>" style="font-weight:600; color:#1a1a1a; text-decoration:none;"><%= sib.name %></a>
+            <div style="font-size:12px; color:#888;"><%= sib.class_name %> — Roll <%= sib.roll_number %></div>
+          </div>
+          <span class="badge badge-yellow"><%= sib.class_name %></span>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+
+</div>
+
+<div class="card">
+  <h3>💳 Recent Fee History</h3>
+  <% if (payments.length === 0) { %>
+    <p style="color:#888; font-size:14px;">No payment records found for this student.</p>
+  <% } else { %>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Month</th>
+          <th>Amount Due</th>
+          <th>Fine</th>
+          <th>Total Paid</th>
+          <th>Bank</th>
+          <th>Paid Date</th>
+          <th>Status</th>
+          <th>Receipt</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% const monthNames = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; %>
+        <% payments.forEach(p => { %>
+        <tr>
+          <td><%= monthNames[p.month] %> <%= p.year %></td>
+          <td>Rs <%= Number(p.amount_due).toLocaleString() %></td>
+          <td><%= p.fine_amount > 0 ? 'Rs ' + Number(p.fine_amount).toLocaleString() : '—' %></td>
+          <td><%= p.amount_paid ? 'Rs ' + Number(p.amount_paid).toLocaleString() : '—' %></td>
+          <td><%= p.bank_used || '—' %></td>
+          <td><%= p.paid_date || '—' %></td>
+          <td><span class="badge <%= p.status === 'paid' ? 'badge-green' : 'badge-red' %>"><%= p.status %></span></td>
+          <td style="font-size:12px; color:#888;"><%= p.receipt_number || '—' %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+</div>
+
+<div class="btn-row">
+  <a href="/students/manage" class="btn btn-secondary">← Back to Students</a>
+</div>
