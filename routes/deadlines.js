@@ -38,4 +38,45 @@ router.get('/', (req, res) => {
   res.json(deadline);
 });
 
+
+// PAGE: manage deadlines
+router.get('/manage', (req, res) => {
+  const deadlines = db.prepare('SELECT * FROM fee_deadlines ORDER BY year DESC, month DESC').all();
+
+  const ejs = require('ejs');
+  const path = require('path');
+  ejs.renderFile(
+    path.join(__dirname, '../views/deadlines.ejs'),
+    {
+      deadlines,
+      error: req.query.error || null,
+      success: req.query.success || null
+    },
+    {},
+    (err, str) => {
+      if (err) { console.error(err); return res.status(500).send(err.message); }
+      res.render('layout', { title: 'Fee Deadlines', page: 'deadlines', body: str });
+    }
+  );
+});
+
+// POST: set deadline from page
+router.post('/manage', (req, res) => {
+  const { year, month, due_date } = req.body;
+  if (!year || !month || !due_date) {
+    return res.redirect('/deadlines/manage?error=All+fields+are+required');
+  }
+  try {
+    const existing = db.prepare('SELECT * FROM fee_deadlines WHERE year = ? AND month = ?').get(year, month);
+    if (existing) {
+      db.prepare('UPDATE fee_deadlines SET due_date = ? WHERE id = ?').run(due_date, existing.id);
+    } else {
+      db.prepare('INSERT INTO fee_deadlines (year, month, due_date) VALUES (?, ?, ?)').run(year, month, due_date);
+    }
+    res.redirect('/deadlines/manage?success=Deadline+saved+successfully');
+  } catch (err) {
+    res.redirect('/deadlines/manage?error=Something+went+wrong');
+  }
+});
+
 module.exports = router;

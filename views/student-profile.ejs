@@ -12,6 +12,7 @@
         <tr><td style="color:#888;padding:6px 12px 6px 0;width:140px;">Full Name</td><td><strong><%= student.name %></strong></td></tr>
         <tr><td style="color:#888;padding:6px 12px 6px 0;">Gender</td><td><%= student.gender || '—' %></td></tr>
         <tr><td style="color:#888;padding:6px 12px 6px 0;">Date of Birth</td><td><%= student.date_of_birth || '—' %></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">B-Form / CNIC</td><td><%= student.bay_form_cnic || '—' %></td></tr>
         <tr><td style="color:#888;padding:6px 12px 6px 0;">Allergy</td>
           <td>
             <% if (student.allergy) { %>
@@ -32,9 +33,11 @@
     <h3>👨‍👩‍👧 Family Details</h3>
     <table style="font-size:14px;">
       <tbody>
-        <tr><td style="color:#888;padding:6px 12px 6px 0;width:140px;">Father's Name</td><td><%= student.father_name || '—' %></td></tr>
-        <tr><td style="color:#888;padding:6px 12px 6px 0;">Father's NIC</td><td><%= student.father_nic || '—' %></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;width:160px;">Father's Name</td><td><%= student.father_name || '—' %></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Father's CNIC</td><td><%= student.father_nic || '—' %></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Father's Occupation</td><td><%= student.father_occupation || '—' %></td></tr>
         <tr><td style="color:#888;padding:6px 12px 6px 0;">Mother's Name</td><td><%= student.mother_name || '—' %></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Mother's Occupation</td><td><%= student.mother_occupation || '—' %></td></tr>
       </tbody>
     </table>
   </div>
@@ -43,6 +46,7 @@
     <h3>🏫 Academic Details</h3>
     <table style="font-size:14px;">
       <tbody>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;width:140px;">Reg Number</td><td><strong style="font-family:monospace; color:#f5c518;"><%= student.reg_number || '—' %></strong></td></tr>
         <tr><td style="color:#888;padding:6px 12px 6px 0;width:140px;">Class</td><td><span class="badge badge-yellow"><%= student.class_name %></span></td></tr>
         <tr><td style="color:#888;padding:6px 12px 6px 0;">Roll Number</td><td><%= student.roll_number %></td></tr>
         <tr><td style="color:#888;padding:6px 12px 6px 0;">Monthly Fee</td><td><strong>Rs <%= Number(student.monthly_fee).toLocaleString() %></strong></td></tr>

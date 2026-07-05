@@ -11,6 +11,8 @@ function renderInLayout(res, view, title, page, data) {
   });
 }
 
+// ─── PAGE ROUTES (named, must be FIRST) ─────────────────────────
+
 // PAGE: list all students
 router.get('/manage', (req, res) => {
   const classes = db.prepare('SELECT * FROM classes ORDER BY id').all();
@@ -81,8 +83,9 @@ router.get('/add', (req, res) => {
 router.post('/add', (req, res) => {
   const {
     name, father_name, mother_name, father_nic,
+    father_occupation, mother_occupation, bay_form_cnic,
     gender, date_of_birth, allergy, previous_school,
-    class_id, roll_number, monthly_fee, admission_date
+    class_id, roll_number, reg_number, monthly_fee, admission_date
   } = req.body;
 
   const classes = db.prepare('SELECT * FROM classes ORDER BY id').all();
@@ -98,17 +101,24 @@ router.post('/add', (req, res) => {
   }
 
   try {
+    const reg_number = req.body.reg_number?.trim() || null;
+
     db.prepare(`
       INSERT INTO students
-        (name, father_name, mother_name, father_nic, gender,
-         date_of_birth, allergy, previous_school,
+        (reg_number, name, father_name, mother_name, father_nic,
+         father_occupation, mother_occupation, bay_form_cnic,
+         gender, date_of_birth, allergy, previous_school,
          class_id, roll_number, monthly_fee, status, admission_date)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)
     `).run(
+      reg_number,
       name.trim(),
       father_name?.trim() || null,
       mother_name?.trim() || null,
       father_nic?.trim() || null,
+      father_occupation?.trim() || null,
+      mother_occupation?.trim() || null,
+      bay_form_cnic?.trim() || null,
       gender,
       date_of_birth || null,
       allergy?.trim() || null,
@@ -118,7 +128,7 @@ router.post('/add', (req, res) => {
       monthly_fee,
       admission_date
     );
-    renderForm(null, `Student "${name}" added successfully.`);
+    renderForm(null, `Student "${name}" added successfully. Registration Number: ${reg_number}`);
   } catch (err) {
     if (err.message.includes('UNIQUE')) {
       return renderForm('This roll number already exists in the selected class.', null);
@@ -128,7 +138,9 @@ router.post('/add', (req, res) => {
   }
 });
 
-// API: GET all students JSON
+// ─── API ROUTES (wildcard /:id must be LAST) ─────────────────────
+
+// GET all students JSON
 router.get('/', (req, res) => {
   const { class_id, status } = req.query;
   let query = `
@@ -144,7 +156,7 @@ router.get('/', (req, res) => {
   res.json(db.prepare(query).all(...params));
 });
 
-// API: GET single student JSON — keep LAST
+// GET single student JSON — MUST be after all named routes
 router.get('/:id', (req, res) => {
   const student = db.prepare(`
     SELECT students.*, classes.name AS class_name
@@ -155,27 +167,34 @@ router.get('/:id', (req, res) => {
   res.json(student);
 });
 
-// API: PUT update student
+// PUT update student — MUST be after all named routes
 router.put('/:id', (req, res) => {
   const existing = db.prepare('SELECT * FROM students WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Student not found' });
+
   const {
     name, father_name, mother_name, father_nic,
+    father_occupation, mother_occupation, bay_form_cnic,
     gender, date_of_birth, allergy, previous_school,
     class_id, roll_number, monthly_fee, status, admission_date
   } = req.body;
+
   try {
     db.prepare(`
       UPDATE students SET
-        name=?, father_name=?, mother_name=?, father_nic=?,
-        gender=?, date_of_birth=?, allergy=?, previous_school=?,
-        class_id=?, roll_number=?, monthly_fee=?, status=?, admission_date=?
-      WHERE id=?
+        name = ?, father_name = ?, mother_name = ?, father_nic = ?,
+        father_occupation = ?, mother_occupation = ?, bay_form_cnic = ?,
+        gender = ?, date_of_birth = ?, allergy = ?, previous_school = ?,
+        class_id = ?, roll_number = ?, monthly_fee = ?, status = ?, admission_date = ?
+      WHERE id = ?
     `).run(
       name ?? existing.name,
       father_name ?? existing.father_name,
       mother_name ?? existing.mother_name,
       father_nic ?? existing.father_nic,
+      father_occupation ?? existing.father_occupation,
+      mother_occupation ?? existing.mother_occupation,
+      bay_form_cnic ?? existing.bay_form_cnic,
       gender ?? existing.gender,
       date_of_birth ?? existing.date_of_birth,
       allergy ?? existing.allergy,

@@ -1,0 +1,109 @@
+<div class="page-header">
+  <h1>⚠️ Defaulters</h1>
+  <p>Students who have not paid their fee for the selected month</p>
+</div>
+
+<div class="card">
+  <form method="GET" action="/payments/defaulters">
+    <div class="filter-bar">
+      <div class="form-group">
+        <label>Month</label>
+        <select name="month">
+          <% const monthNames = ['January','February','March','April','May','June',
+                                 'July','August','September','October','November','December'];
+             monthNames.forEach((m, i) => { %>
+            <option value="<%= i+1 %>" <%= selectedMonth === i+1 ? 'selected' : '' %>><%= m %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Year</label>
+        <input type="number" name="year" value="<%= selectedYear %>" min="2020" max="2099" style="width:100px;" />
+      </div>
+      <div class="form-group">
+        <label>Filter by Class</label>
+        <select name="class_id">
+          <option value="">All Classes</option>
+          <% classes.forEach(cls => { %>
+            <option value="<%= cls.id %>" <%= selectedClass == cls.id ? 'selected' : '' %>><%= cls.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">🔍 Filter</button>
+    </div>
+  </form>
+</div>
+
+<% if (deadline) { %>
+<div class="alert <%= isPastDeadline ? 'alert-error' : 'alert-info' %>">
+  <% if (isPastDeadline) { %>
+    ⚠️ Fee deadline was <strong><%= deadline.due_date %></strong> — 10% fine now applies to all unpaid fees.
+  <% } else { %>
+    📅 Fee deadline for this month is <strong><%= deadline.due_date %></strong> — no fine yet.
+  <% } %>
+</div>
+<% } else { %>
+<div class="alert alert-warning">⚠️ No deadline set for this month. <a href="/deadlines/manage">Set it here.</a></div>
+<% } %>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
+    <h3 style="margin:0;">
+      <%= defaulters.length %> Defaulter<%= defaulters.length !== 1 ? 's' : '' %>
+      — <%= ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][selectedMonth] %>
+      <%= selectedYear %>
+    </h3>
+    <div style="text-align:right;">
+      <div style="font-size:13px; color:#888;">Total outstanding amount</div>
+      <div style="font-size:20px; font-weight:700; color:#dc2626;">
+        Rs <%= Number(totalUnpaidAmount).toLocaleString() %>
+      </div>
+    </div>
+  </div>
+
+  <% if (defaulters.length === 0) { %>
+    <div class="alert alert-success">✅ No defaulters found for this month and class filter.</div>
+  <% } else { %>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Roll No</th>
+          <th>Student Name</th>
+          <th>Father's Name</th>
+          <th>Class</th>
+          <th>Fee Due</th>
+          <% if (isPastDeadline) { %><th>Fine (10%)</th><th>Total Owed</th><% } %>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% defaulters.forEach(d => { %>
+        <% const fine = isPastDeadline ? d.amount_due * 0.10 : 0; %>
+        <% const total = d.amount_due + fine; %>
+        <tr>
+          <td><%= d.roll_number %></td>
+          <td>
+            <a href="/students/profile/<%= d.student_id %>"
+               style="font-weight:600; color:#1a1a1a; text-decoration:none;">
+              <%= d.student_name %>
+            </a>
+          </td>
+          <td><%= d.father_name || '—' %></td>
+          <td><span class="badge badge-yellow"><%= d.class_name %></span></td>
+          <td>Rs <%= Number(d.amount_due).toLocaleString() %></td>
+          <% if (isPastDeadline) { %>
+            <td style="color:#dc2626;">Rs <%= Number(fine).toLocaleString() %></td>
+            <td><strong>Rs <%= Number(total).toLocaleString() %></strong></td>
+          <% } %>
+          <td>
+            <a href="/payments/record?student_id=<%= d.student_id %>&year=<%= selectedYear %>&month=<%= selectedMonth %>"
+               class="btn btn-success btn-sm">💳 Record Payment</a>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+</div>

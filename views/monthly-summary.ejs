@@ -1,0 +1,113 @@
+<div class="page-header">
+  <h1>📈 Monthly Summary</h1>
+  <p>Fee collection overview by bank and class</p>
+</div>
+
+<div class="card">
+  <form method="GET" action="/payments/monthly-summary">
+    <div class="filter-bar">
+      <div class="form-group">
+        <label>Month</label>
+        <select name="month">
+          <% const monthNames = ['January','February','March','April','May','June',
+                                 'July','August','September','October','November','December'];
+             monthNames.forEach((m, i) => { %>
+            <option value="<%= i+1 %>" <%= selectedMonth === i+1 ? 'selected' : '' %>><%= m %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Year</label>
+        <input type="number" name="year" value="<%= selectedYear %>" min="2020" max="2099" style="width:100px;" />
+      </div>
+      <button type="submit" class="btn btn-primary">🔍 View</button>
+    </div>
+  </form>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="label">Total Students</div>
+    <div class="value"><%= totalStudents %></div>
+    <div class="sub">This month</div>
+  </div>
+  <div class="stat-card green">
+    <div class="label">Paid</div>
+    <div class="value"><%= totalPaid %></div>
+    <div class="sub">Fees collected</div>
+  </div>
+  <div class="stat-card red">
+    <div class="label">Unpaid</div>
+    <div class="value"><%= totalUnpaid %></div>
+    <div class="sub">Still pending</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="label">Total Collected</div>
+    <div class="value">Rs <%= Number(grandTotal).toLocaleString() %></div>
+    <div class="sub">Incl. Rs <%= Number(totalFines).toLocaleString() %> fines</div>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px;">
+
+  <div class="card">
+    <h3>🏦 Collection by Bank</h3>
+    <% if (byBank.length === 0) { %>
+      <p style="color:#888; font-size:14px;">No payments recorded yet for this month.</p>
+    <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Bank</th>
+            <th>Students</th>
+            <th>Fines</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% byBank.forEach(b => { %>
+          <tr>
+            <td><span class="badge badge-yellow"><%= b.bank_used %></span></td>
+            <td><%= b.total_students %></td>
+            <td>Rs <%= Number(b.total_fines || 0).toLocaleString() %></td>
+            <td><strong>Rs <%= Number(b.total_collected || 0).toLocaleString() %></strong></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <h3>🏫 Collection by Class</h3>
+    <% if (byClass.length === 0) { %>
+      <p style="color:#888; font-size:14px;">No data for this month yet.</p>
+    <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Class</th>
+            <th>Paid</th>
+            <th>Unpaid</th>
+            <th>Collected</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% byClass.forEach(c => { %>
+          <tr>
+            <td><span class="badge badge-yellow"><%= c.class_name %></span></td>
+            <td><span class="badge badge-green"><%= c.paid_count %></span></td>
+            <td><span class="badge badge-red"><%= c.unpaid_count %></span></td>
+            <td><strong>Rs <%= Number(c.collected || 0).toLocaleString() %></strong></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </div>
+
+</div>

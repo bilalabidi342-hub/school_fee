@@ -1,0 +1,210 @@
+<div class="page-header">
+  <h1>💳 Record Payment</h1>
+  <p>Search for a student and mark their fee as paid</p>
+</div>
+
+<% if (typeof error !== 'undefined' && error) { %>
+  <div class="alert alert-error">❌ <%= error %></div>
+<% } %>
+<% if (typeof success !== 'undefined' && success) { %>
+  <div class="alert alert-success">✅ <%= success %></div>
+<% } %>
+
+<!-- Find Student -->
+<div class="card">
+  <h3>Find Student</h3>
+  <div style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
+    <div class="form-group" style="flex:1; min-width:200px;">
+      <label>Search by name, roll number or registration number</label>
+      <input type="text" id="searchInput" placeholder="e.g. Ahmed, Roll 01 or IIUI-2024-001"
+             autocomplete="off" style="width:100%;" />
+    </div>
+    <div class="form-group" style="min-width:140px;">
+      <label>Month</label>
+      <select id="monthSelect">
+        <% const monthNames = ['January','February','March','April','May','June',
+                               'July','August','September','October','November','December'];
+           monthNames.forEach((m, i) => { %>
+          <option value="<%= i+1 %>" <%= selectedMonth === i+1 ? 'selected' : '' %>><%= m %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="form-group" style="min-width:100px;">
+      <label>Year</label>
+      <input type="number" id="yearInput" value="<%= selectedYear %>" min="2020" max="2099" style="width:100%;"/>
+    </div>
+  </div>
+  <div id="searchResults" style="display:none; margin-top:8px; border:1px solid #e0e0d0; border-radius:8px; overflow:hidden; background:#fff; box-shadow:0 4px 12px rgba(0,0,0,0.08);"></div>
+</div>
+
+<!-- Payment details -->
+<% if (student && payment) { %>
+<div class="card" id="paymentCard">
+  <h3>Payment Details</h3>
+
+  <div style="background:#fffdf0; border:1px solid #f5c518; border-radius:10px; padding:16px; margin-bottom:20px;">
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+      <div>
+        <div style="font-size:13px; color:#888;">Student</div>
+        <div style="font-weight:700; font-size:16px;"><%= student.name %></div>
+        <div style="font-size:13px; color:#666;"><%= student.class_name %> — Roll <%= student.roll_number %></div>
+        <% if (student.reg_number) { %>
+          <div style="font-size:12px; color:#888; font-family:monospace;">Reg: <%= student.reg_number %></div>
+        <% } %>
+      </div>
+      <div>
+        <div style="font-size:13px; color:#888;">Month</div>
+        <div style="font-weight:700; font-size:16px;">
+          <%= ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][selectedMonth] %>
+          <%= selectedYear %>
+        </div>
+        <% if (deadline) { %>
+          <div style="font-size:12px; color:#888;">Due date: <strong><%= deadline.due_date %></strong></div>
+        <% } else { %>
+          <div style="font-size:12px; color:#b45309;">⚠️ No deadline set for this month</div>
+        <% } %>
+      </div>
+      <div>
+        <div style="font-size:13px; color:#888;">Fee Breakdown</div>
+        <div style="font-size:14px;">Base fee: <strong>Rs <%= Number(payment.amount_due).toLocaleString() %></strong></div>
+        <% if (isPastDeadline) { %>
+          <div style="font-size:14px; color:#dc2626;">Fine (10%): <strong>Rs <%= Number(payment.amount_due * 0.10).toLocaleString() %></strong></div>
+          <div style="font-size:15px; font-weight:700; color:#dc2626;">
+            Total: Rs <%= Number(payment.amount_due * 1.10).toLocaleString() %>
+          </div>
+        <% } else { %>
+          <div style="font-size:15px; font-weight:700; color:#16a34a;">
+            Total: Rs <%= Number(payment.amount_due).toLocaleString() %>
+          </div>
+        <% } %>
+      </div>
+      <div>
+        <div style="font-size:13px; color:#888;">Status</div>
+        <span class="badge <%= payment.status === 'paid' ? 'badge-green' : isPastDeadline ? 'badge-red' : 'badge-amber' %>" style="font-size:13px;">
+          <%= payment.status === 'paid' ? '✅ Paid' : isPastDeadline ? '⚠️ Overdue' : '⏳ Unpaid' %>
+        </span>
+        <% if (isPastDeadline && payment.status !== 'paid') { %>
+          <div style="font-size:11px; color:#dc2626; margin-top:4px;">Past deadline — fine applies</div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <% if (payment.status === 'paid') { %>
+    <div class="alert alert-success">
+      ✅ This fee has already been paid on <strong><%= payment.paid_date %></strong>
+      via <strong><%= payment.bank_used %></strong>.
+      Receipt: <strong><%= payment.receipt_number %></strong>
+    </div>
+    <div class="btn-row">
+      <a href="/payments/voucher/<%= payment.id %>" target="_blank" class="btn btn-primary">🖨️ Print Voucher</a>
+      <a href="/payments/record" class="btn btn-secondary">Search Another</a>
+    </div>
+  <% } else { %>
+    <form method="POST" action="/payments/record">
+      <input type="hidden" name="payment_id" value="<%= payment.id %>" />
+      <input type="hidden" name="student_id" value="<%= student.id %>" />
+      <input type="hidden" name="year" value="<%= selectedYear %>" />
+      <input type="hidden" name="month" value="<%= selectedMonth %>" />
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Bank where fee was paid *</label>
+          <select name="bank_used" required>
+            <option value="">Select bank</option>
+            <% banks.forEach(b => { %>
+              <option value="<%= b.name %>"><%= b.name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date on bank receipt *
+            <span style="color:#888; font-weight:400; font-size:12px;">— fine is calculated based on this date</span>
+          </label>
+          <input type="date" name="paid_date" id="paidDateInput" required />
+        </div>
+      </div>
+
+      <div class="alert alert-info" style="margin-top:4px;">
+        ℹ️ Enter the date shown on the student's bank receipt or deposit slip — not today's date unless they paid today.
+        <% if (deadline) { %>
+          Fee paid on or before <strong><%= deadline.due_date %></strong> has no fine.
+          Fee paid after that date will have a 10% fine added automatically.
+        <% } %>
+      </div>
+
+      <div class="btn-row">
+        <button type="submit" class="btn btn-success">✅ Confirm Payment</button>
+        <a href="/payments/record" class="btn btn-secondary">Clear</a>
+      </div>
+    </form>
+  <% } %>
+</div>
+<% } else if (student && !payment) { %>
+<div class="card">
+  <div class="alert alert-warning">
+    ⚠️ No fee record found for this student for the selected month.
+    <a href="/" style="color:#854d0e; font-weight:600;">Generate this month's rows from the dashboard first.</a>
+  </div>
+</div>
+<% } %>
+
+<script>
+  const searchInput = document.getElementById('searchInput');
+  const searchResults = document.getElementById('searchResults');
+  const monthSelect = document.getElementById('monthSelect');
+  const yearInput = document.getElementById('yearInput');
+
+  // Pre-fill paid date with today
+  const paidDateInput = document.getElementById('paidDateInput');
+  if (paidDateInput) {
+    paidDateInput.value = new Date().toISOString().split('T')[0];
+  }
+
+  let debounceTimer;
+
+  searchInput.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    const q = searchInput.value.trim();
+    if (q.length < 1) { searchResults.style.display = 'none'; return; }
+
+    debounceTimer = setTimeout(async () => {
+      const res = await fetch(`/payments/search-students?q=${encodeURIComponent(q)}`);
+      const students = await res.json();
+
+      if (students.length === 0) {
+        searchResults.innerHTML = '<div style="padding:12px 16px; color:#888; font-size:14px;">No students found</div>';
+        searchResults.style.display = 'block';
+        return;
+      }
+
+      searchResults.innerHTML = students.map(s => `
+        <div onclick="selectStudent(${s.id})"
+             style="padding:12px 16px; cursor:pointer; border-bottom:1px solid #f0f0e8; font-size:14px;"
+             onmouseover="this.style.background='#fffdf0'" onmouseout="this.style.background='#fff'">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <strong>${s.name}</strong>
+              <span style="color:#888; margin-left:8px;">${s.class_name} — Roll ${s.roll_number}</span>
+              ${s.reg_number ? `<span style="color:#aaa; margin-left:6px; font-size:12px; font-family:monospace;">(${s.reg_number})</span>` : ''}
+            </div>
+            <span style="color:#1a1a1a; font-weight:600;">Rs ${Number(s.monthly_fee).toLocaleString()}/mo</span>
+          </div>
+        </div>
+      `).join('');
+      searchResults.style.display = 'block';
+    }, 250);
+  });
+
+  function selectStudent(id) {
+    const month = monthSelect.value;
+    const year = yearInput.value;
+    window.location.href = `/payments/record?student_id=${id}&month=${month}&year=${year}`;
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!searchResults.contains(e.target) && e.target !== searchInput) {
+      searchResults.style.display = 'none';
+    }
+  });
+</script>

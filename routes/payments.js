@@ -284,16 +284,23 @@ router.get('/search-students', (req, res) => {
   const { q } = req.query;
   if (!q || q.trim().length < 1) return res.json([]);
 
+  const searchTerm = `%${q.trim()}%`;
+
   const results = db.prepare(`
     SELECT students.id, students.name, students.roll_number,
-           students.monthly_fee, classes.name AS class_name
+           students.reg_number, students.monthly_fee,
+           classes.name AS class_name
     FROM students
     JOIN classes ON students.class_id = classes.id
     WHERE students.status = 'active'
-      AND (students.name LIKE ? OR students.roll_number LIKE ?)
+      AND (
+        students.name LIKE ?
+        OR students.roll_number LIKE ?
+        OR COALESCE(students.reg_number, '') LIKE ?
+      )
     ORDER BY classes.id, students.roll_number
     LIMIT 10
-  `).all(`%${q}%`, `%${q}%`);
+  `).all(searchTerm, searchTerm, searchTerm);
 
   res.json(results);
 });
@@ -340,6 +347,124 @@ router.post('/record', (req, res) => {
   `).run(fineAmount, totalPaid, actualPaidDate, bank_used, receiptNumber, payment.id);
 
   res.redirect(`/payments/record?student_id=${student_id}&year=${year}&month=${month}&success=Payment+recorded+successfully.+Receipt:+${receiptNumber}`);
+});
+
+// PAGE: defaulters
+router.get('/defaulters', (req, res) => {
+  const now = new Date();
+  const selectedYear = parseInt(req.query.year || now.getFullYear());
+  const selectedMonth = parseInt(req.query.month || (now.getMonth() + 1));
+  const { class_id } = req.query;
+
+  const classes = db.prepare('SELECT * FROM classes ORDER BY id').all();
+
+  let query = `
+    SELECT payments.*, students.name AS student_name,
+           students.roll_number, students.father_name,
+           students.monthly_fee, classes.name AS class_name,
+           classes.id AS class_id_val
+    FROM payments
+    JOIN students ON payments.student_id = students.id
+    JOIN classes ON students.class_id = classes.id
+    WHERE payments.year = ?
+      AND payments.month = ?
+      AND payments.status = 'unpaid'
+  `;
+  const params = [selectedYear, selectedMonth];
+
+  if (class_id) { query += ' AND students.class_id = ?'; params.push(class_id); }
+  query += ' ORDER BY classes.id, students.roll_number';
+
+  const defaulters = db.prepare(query).all(...params);
+
+  const deadline = db.prepare(`
+    SELECT * FROM fee_deadlines WHERE year = ? AND month = ?
+  `).get(selectedYear, selectedMonth);
+
+  const today = new Date().toISOString().split('T')[0];
+  const isPastDeadline = deadline && today > deadline.due_date;
+
+  const totalUnpaidAmount = defaulters.reduce((sum, d) => {
+    const fine = isPastDeadline ? d.amount_due * 0.10 : 0;
+    return sum + d.amount_due + fine;
+  }, 0);
+
+  const ejs = require('ejs');
+  const path = require('path');
+  ejs.renderFile(
+    path.join(__dirname, '../views/defaulters.ejs'),
+    {
+      defaulters, classes, deadline, isPastDeadline,
+      selectedYear, selectedMonth, selectedClass: class_id || '',
+      totalUnpaidAmount
+    },
+    {},
+    (err, str) => {
+      if (err) { console.error(err); return res.status(500).send(err.message); }
+      res.render('layout', { title: 'Defaulters', page: 'defaulters', body: str });
+    }
+  );
+});
+
+// PAGE: monthly summary
+router.get('/monthly-summary', (req, res) => {
+  const now = new Date();
+  const selectedYear = parseInt(req.query.year || now.getFullYear());
+  const selectedMonth = parseInt(req.query.month || (now.getMonth() + 1));
+
+  const byBank = db.prepare(`
+    SELECT bank_used, COUNT(*) AS total_students,
+           SUM(amount_paid) AS total_collected,
+           SUM(fine_amount) AS total_fines
+    FROM payments
+    WHERE year = ? AND month = ? AND status = 'paid'
+    GROUP BY bank_used
+  `).all(selectedYear, selectedMonth);
+
+  const overall = db.prepare(`
+    SELECT COUNT(*) AS total_paid,
+           SUM(amount_paid) AS grand_total,
+           SUM(fine_amount) AS total_fines
+    FROM payments
+    WHERE year = ? AND month = ? AND status = 'paid'
+  `).get(selectedYear, selectedMonth);
+
+  const totalRows = db.prepare(`
+    SELECT COUNT(*) AS count FROM payments WHERE year = ? AND month = ?
+  `).get(selectedYear, selectedMonth);
+
+  const byClass = db.prepare(`
+    SELECT classes.name AS class_name,
+           COUNT(*) AS total_students,
+           SUM(CASE WHEN payments.status = 'paid' THEN 1 ELSE 0 END) AS paid_count,
+           SUM(CASE WHEN payments.status = 'unpaid' THEN 1 ELSE 0 END) AS unpaid_count,
+           SUM(CASE WHEN payments.status = 'paid' THEN payments.amount_paid ELSE 0 END) AS collected
+    FROM payments
+    JOIN students ON payments.student_id = students.id
+    JOIN classes ON students.class_id = classes.id
+    WHERE payments.year = ? AND payments.month = ?
+    GROUP BY classes.id
+    ORDER BY classes.id
+  `).all(selectedYear, selectedMonth);
+
+  const ejs = require('ejs');
+  const path = require('path');
+  ejs.renderFile(
+    path.join(__dirname, '../views/monthly-summary.ejs'),
+    {
+      selectedYear, selectedMonth, byBank, byClass,
+      totalPaid: overall.total_paid || 0,
+      totalUnpaid: totalRows.count - (overall.total_paid || 0),
+      grandTotal: overall.grand_total || 0,
+      totalFines: overall.total_fines || 0,
+      totalStudents: totalRows.count
+    },
+    {},
+    (err, str) => {
+      if (err) { console.error(err); return res.status(500).send(err.message); }
+      res.render('layout', { title: 'Monthly Summary', page: 'summary', body: str });
+    }
+  );
 });
 
 module.exports = router;

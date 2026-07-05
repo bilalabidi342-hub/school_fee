@@ -14,11 +14,14 @@ db.exec(`
 
   CREATE TABLE IF NOT EXISTS students (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reg_number TEXT UNIQUE,
     name TEXT NOT NULL,
     father_name TEXT,
     mother_name TEXT,
     father_nic TEXT,
-    mother_name_full TEXT,
+    father_occupation TEXT,
+    mother_occupation TEXT,
+    bay_form_cnic TEXT,
     gender TEXT,
     date_of_birth TEXT,
     allergy TEXT,
@@ -31,7 +34,6 @@ db.exec(`
     FOREIGN KEY (class_id) REFERENCES classes(id),
     UNIQUE (class_id, roll_number)
   );
-
   CREATE TABLE IF NOT EXISTS banks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE

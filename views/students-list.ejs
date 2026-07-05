@@ -17,7 +17,7 @@
           <% }) %>
         </select>
       </div>
-      <a href="/students/add" class="btn btn-primary" style="margin-bottom:1px">➕ Add New Student</a>
+      <a href="/students/add" class="btn btn-primary" style="margin-bottom:1px;">➕ Add New Student</a>
     </div>
   </form>
 
@@ -28,20 +28,27 @@
     <table>
       <thead>
         <tr>
+          <th>Reg No</th>
           <th>Roll No</th>
-          <th>Name</th>
+          <th>Student Name</th>
           <th>Father's Name</th>
           <th>Class</th>
           <th>Monthly Fee</th>
           <th>Status</th>
-          <th>Admitted</th>
+          <th>Action</th>
         </tr>
       </thead>
       <tbody>
         <% students.forEach(s => { %>
         <tr>
+          <td><span style="font-size:12px; color:#888; font-family:monospace;"><%= s.reg_number || '—' %></span></td>
           <td><%= s.roll_number %></td>
-          <td><a href="/students/profile/<%= s.id %>" style="color:#1a1a1a; font-weight:600; text-decoration:none;"><%= s.name %></a></td>
+          <td>
+            <a href="/students/profile/<%= s.id %>"
+               style="font-weight:600; color:#1a1a1a; text-decoration:none;">
+              <%= s.name %>
+            </a>
+          </td>
           <td><%= s.father_name || '—' %></td>
           <td><span class="badge badge-yellow"><%= s.class_name %></span></td>
           <td>Rs <%= Number(s.monthly_fee).toLocaleString() %></td>
@@ -50,7 +57,9 @@
               <%= s.status %>
             </span>
           </td>
-          <td><%= s.admission_date %></td>
+          <td>
+            <a href="/students/profile/<%= s.id %>" class="btn btn-secondary btn-sm">👤 View Profile</a>
+          </td>
         </tr>
         <% }) %>
       </tbody>
