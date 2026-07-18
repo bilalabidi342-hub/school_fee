@@ -1,0 +1,95 @@
+<div class="page-header">
+  <h1>📥 Export Reports</h1>
+  <p>Download data as Excel files</p>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+
+  <div class="card">
+    <h3>🎓 Students List</h3>
+    <p style="font-size:14px; color:#666; margin-bottom:16px;">
+      Export all active students with their complete details including family info, class, section and fee.
+    </p>
+    <form method="GET" action="/reports/export/students" target="_blank">
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Filter by Class (optional)</label>
+        <select name="class_id">
+          <option value="">All Classes</option>
+          <% classes.forEach(cls => { %>
+            <option value="<%= cls.id %>"><%= cls.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-success">⬇️ Download Students Excel</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>💳 Monthly Payment Report</h3>
+    <p style="font-size:14px; color:#666; margin-bottom:16px;">
+      Export full payment status for a month — who paid, amounts, banks, extra charges, fines and receipts.
+    </p>
+    <form method="GET" action="/reports/export/payments" target="_blank">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+        <div class="form-group">
+          <label>Month</label>
+          <select name="month">
+            <% const monthNames = ['January','February','March','April','May','June',
+                                   'July','August','September','October','November','December'];
+               monthNames.forEach((m, i) => { %>
+              <option value="<%= i+1 %>" <%= selectedMonth === i+1 ? 'selected' : '' %>><%= m %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Year</label>
+          <input type="number" name="year" value="<%= selectedYear %>" min="2020" max="2099" />
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Filter by Class (optional)</label>
+        <select name="class_id">
+          <option value="">All Classes</option>
+          <% classes.forEach(cls => { %>
+            <option value="<%= cls.id %>"><%= cls.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-success">⬇️ Download Payment Report</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>⚠️ Defaulters Report</h3>
+    <p style="font-size:14px; color:#666; margin-bottom:16px;">
+      Export list of students who have not paid for a given month, including total amount owed with fines.
+    </p>
+    <form method="GET" action="/reports/export/defaulters" target="_blank">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+        <div class="form-group">
+          <label>Month</label>
+          <select name="month">
+            <% monthNames.forEach((m, i) => { %>
+              <option value="<%= i+1 %>" <%= selectedMonth === i+1 ? 'selected' : '' %>><%= m %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Year</label>
+          <input type="number" name="year" value="<%= selectedYear %>" min="2020" max="2099" />
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Filter by Class (optional)</label>
+        <select name="class_id">
+          <option value="">All Classes</option>
+          <% classes.forEach(cls => { %>
+            <option value="<%= cls.id %>"><%= cls.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-success">⬇️ Download Defaulters Report</button>
+    </form>
+  </div>
+
+</div>

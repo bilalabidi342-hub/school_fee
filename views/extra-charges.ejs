@@ -1,0 +1,186 @@
+<div class="page-header">
+  <h1>📚 Extra Charges</h1>
+  <p>Assign books, uniform and miscellaneous fees to students</p>
+</div>
+
+<% if (error) { %><div class="alert alert-error">❌ <%= error %></div><% } %>
+<% if (success) { %><div class="alert alert-success">✅ <%= success %></div><% } %>
+
+<div class="card">
+  <h3>Select Class & Month</h3>
+  <form method="GET" action="/extra-charges/manage">
+    <div class="filter-bar">
+      <div class="form-group">
+        <label>Class</label>
+        <select name="class_id" required>
+          <option value="">Select class</option>
+          <% classes.forEach(cls => { %>
+            <option value="<%= cls.id %>" <%= selectedClass == cls.id ? 'selected' : '' %>><%= cls.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Month</label>
+        <select name="month">
+          <% const monthNames = ['January','February','March','April','May','June',
+                                 'July','August','September','October','November','December'];
+             monthNames.forEach((m, i) => { %>
+            <option value="<%= i+1 %>" <%= selectedMonth === i+1 ? 'selected' : '' %>><%= m %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Year</label>
+        <input type="number" name="year" value="<%= selectedYear %>" min="2020" max="2099" style="width:100px;" />
+      </div>
+      <button type="submit" class="btn btn-primary">🔍 Load Students</button>
+    </div>
+  </form>
+</div>
+
+<% if (selectedClass && payments.length === 0) { %>
+  <div class="alert alert-warning">⚠️ No payment rows found for this class and month. Generate payment rows from the dashboard first.</div>
+<% } %>
+
+<% if (payments.length > 0) { %>
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+    <h3 style="margin:0;">
+      <%= classes.find(c => c.id == selectedClass)?.name %> —
+      <%= monthNames[selectedMonth - 1] %> <%= selectedYear %>
+      (<%= payments.length %> students)
+    </h3>
+    <div style="display:flex; gap:8px;">
+      <button onclick="fillAll('books')" class="btn btn-secondary btn-sm">Fill All Books</button>
+      <button onclick="fillAll('uniform')" class="btn btn-secondary btn-sm">Fill All Uniform</button>
+      <button onclick="fillAll('misc')" class="btn btn-secondary btn-sm">Fill All Misc</button>
+    </div>
+  </div>
+
+  <div class="alert alert-info" style="margin-bottom:16px;">
+    ℹ️ Enter 0 or leave blank if a student has no charge for that category.
+    Changes only take effect when you click Save All Charges.
+  </div>
+
+  <div class="table-wrap">
+    <table id="chargesTable">
+      <thead>
+        <tr>
+          <th>Roll No</th>
+          <th>Student Name</th>
+          <th>Section</th>
+          <th>Monthly Fee</th>
+          <th>📚 Books Fee (Rs)</th>
+          <th>👕 Uniform Fee (Rs)</th>
+          <th>📋 Misc Fee (Rs)</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% payments.forEach((p, i) => { %>
+        <tr>
+          <td><%= p.roll_number %></td>
+          <td><strong><%= p.student_name %></strong></td>
+          <td><%= p.section || '—' %></td>
+          <td>Rs <%= Number(p.amount_due).toLocaleString() %></td>
+          <td>
+            <input type="number" min="0"
+                   class="charge-input books-input"
+                   data-index="<%= i %>"
+                   data-payment="<%= p.id %>"
+                   data-base="<%= p.amount_due %>"
+                   value="<%= p.books_fee || 0 %>"
+                   style="width:100px; padding:6px; border:1px solid #ddd; border-radius:6px;"
+                   oninput="updateTotal(<%= i %>)" />
+          </td>
+          <td>
+            <input type="number" min="0"
+                   class="charge-input uniform-input"
+                   data-index="<%= i %>"
+                   value="<%= p.uniform_fee || 0 %>"
+                   style="width:100px; padding:6px; border:1px solid #ddd; border-radius:6px;"
+                   oninput="updateTotal(<%= i %>)" />
+          </td>
+          <td>
+            <input type="number" min="0"
+                   class="charge-input misc-input"
+                   data-index="<%= i %>"
+                   value="<%= p.misc_fee || 0 %>"
+                   style="width:100px; padding:6px; border:1px solid #ddd; border-radius:6px;"
+                   oninput="updateTotal(<%= i %>)" />
+          </td>
+          <td id="total-<%= i %>" style="font-weight:700;">
+            Rs <%= Number(p.amount_due + p.books_fee + p.uniform_fee + p.misc_fee).toLocaleString() %>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="btn-row" style="margin-top:20px;">
+    <button onclick="saveAllCharges()" class="btn btn-success">💾 Save All Charges</button>
+    <a href="/extra-charges/manage" class="btn btn-secondary">Cancel</a>
+  </div>
+</div>
+<% } %>
+
+<script>
+  function updateTotal(index) {
+    const row = document.querySelectorAll('tbody tr')[index];
+    const base = parseFloat(row.querySelector('.books-input').dataset.base) || 0;
+    const books = parseFloat(row.querySelector('.books-input').value) || 0;
+    const uniform = parseFloat(row.querySelector('.uniform-input').value) || 0;
+    const misc = parseFloat(row.querySelector('.misc-input').value) || 0;
+    const total = base + books + uniform + misc;
+    document.getElementById('total-' + index).textContent = 'Rs ' + total.toLocaleString();
+  }
+
+  function fillAll(type) {
+    const amount = prompt(`Enter ${type} fee amount to apply to ALL students:`);
+    if (amount === null || amount === '') return;
+    const inputs = document.querySelectorAll('.' + type + '-input');
+    inputs.forEach((input, i) => {
+      input.value = parseFloat(amount) || 0;
+      updateTotal(i);
+    });
+  }
+
+  function saveAllCharges() {
+    const rows = document.querySelectorAll('tbody tr');
+    const charges = [];
+    rows.forEach((row, i) => {
+      const booksInput = row.querySelector('.books-input');
+      const uniformInput = row.querySelector('.uniform-input');
+      const miscInput = row.querySelector('.misc-input');
+      charges.push({
+        payment_id: booksInput.dataset.payment,
+        books_fee: booksInput.value || 0,
+        uniform_fee: uniformInput.value || 0,
+        misc_fee: miscInput.value || 0
+      });
+    });
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/extra-charges/save';
+
+    const fields = {
+      year: '<%= selectedYear %>',
+      month: '<%= selectedMonth %>',
+      class_id: '<%= selectedClass %>',
+      charges: JSON.stringify(charges)
+    };
+
+    Object.entries(fields).forEach(([key, value]) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = key;
+      input.value = value;
+      form.appendChild(input);
+    });
+
+    document.body.appendChild(form);
+    form.submit();
+  }
+</script>

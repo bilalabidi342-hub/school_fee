@@ -65,10 +65,19 @@
     <div class="form-grid">
       <div class="form-group">
         <label>Class *</label>
-        <select name="class_id" required>
+        <select name="class_id" id="classSelect" required onchange="fetchClassFee(this.value)">
           <option value="">Select class</option>
           <% classes.forEach(cls => { %>
             <option value="<%= cls.id %>"><%= cls.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Section *</label>
+        <select name="section" required>
+          <option value="">Select section</option>
+          <% sections.forEach(s => { %>
+            <option value="<%= s.name %>"><%= s.name %></option>
           <% }) %>
         </select>
       </div>
@@ -92,9 +101,11 @@
 
     <p style="font-weight:600; margin:24px 0 14px; color:#1a1a1a; font-size:15px; border-left:3px solid #f5c518; padding-left:10px;">Fee Information</p>
     <div class="form-grid">
-      <div class="form-group">
-        <label>Monthly Fee (Rs) *</label>
-        <input type="number" name="monthly_fee" placeholder="e.g. 3500" min="0" required />
+      <<div class="form-group">
+        <label>Monthly Fee (Rs) *
+          <span id="feeHint" style="color:#888; font-weight:400; font-size:12px;"></span>
+        </label>
+        <input type="number" name="monthly_fee" id="monthlyFeeInput" placeholder="e.g. 3500" min="0" required />
       </div>
     </div>
 
@@ -103,4 +114,24 @@
       <a href="/students/manage" class="btn btn-secondary">Cancel</a>
     </div>
   </form>
+  <script>
+  async function fetchClassFee(classId) {
+    if (!classId) return;
+    try {
+      const res = await fetch(`/classes/${classId}/fee`);
+      const data = await res.json();
+      const feeInput = document.getElementById('monthlyFeeInput');
+      const feeHint = document.getElementById('feeHint');
+      if (data.default_fee) {
+        feeInput.value = data.default_fee;
+        feeHint.textContent = `— auto-filled from class default (Rs ${Number(data.default_fee).toLocaleString()})`;
+      } else {
+        feeInput.value = '';
+        feeHint.textContent = '— no default set for this class';
+      }
+    } catch(e) {
+      console.error('Could not fetch class fee', e);
+    }
+  }
+</script>
 </div>

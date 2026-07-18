@@ -12,7 +12,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Helper: render a page inside the layout
 function renderPage(res, page, title, data = {}) {
-  const body = require('ejs').renderFile(
+  require('ejs').renderFile(
     path.join(__dirname, 'views', page + '.ejs'),
     data,
     {},
@@ -57,18 +57,7 @@ app.get('/', (req, res) => {
   });
 });
 
-// API routes
-const classesRouter = require('./routes/classes');
-const studentsRouter = require('./routes/students');
-const paymentsRouter = require('./routes/payments');
-const deadlinesRouter = require('./routes/deadlines');
-
-app.use('/classes', classesRouter);
-app.use('/students', studentsRouter);
-app.use('/payments', paymentsRouter);
-app.use('/deadlines', deadlinesRouter);
-
-// Redirect generate back to dashboard
+// Generate payment rows (dashboard button)
 app.post('/payments/generate', (req, res) => {
   const { year, month } = req.body;
   const activeStudents = db.prepare(`SELECT id, monthly_fee FROM students WHERE status = 'active'`).all();
@@ -80,6 +69,21 @@ app.post('/payments/generate', (req, res) => {
   }
   res.redirect('/');
 });
+
+// Route files
+const classesRouter = require('./routes/classes');
+const studentsRouter = require('./routes/students');
+const paymentsRouter = require('./routes/payments');
+const deadlinesRouter = require('./routes/deadlines');
+const extraChargesRouter = require('./routes/extra-charges');
+const reportsRouter = require('./routes/reports');
+
+app.use('/classes', classesRouter);
+app.use('/students', studentsRouter);
+app.use('/payments', paymentsRouter);
+app.use('/deadlines', deadlinesRouter);
+app.use('/extra-charges', extraChargesRouter);
+app.use('/reports', reportsRouter);
 
 const PORT = 3000;
 app.listen(PORT, () => {

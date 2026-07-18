@@ -48,6 +48,7 @@
       <tbody>
         <tr><td style="color:#888;padding:6px 12px 6px 0;width:140px;">Reg Number</td><td><strong style="font-family:monospace; color:#f5c518;"><%= student.reg_number || '—' %></strong></td></tr>
         <tr><td style="color:#888;padding:6px 12px 6px 0;width:140px;">Class</td><td><span class="badge badge-yellow"><%= student.class_name %></span></td></tr>
+        <tr><td style="color:#888;padding:6px 12px 6px 0;">Section</td><td><%= student.section ? '<span class="badge badge-blue">' + student.section + '</span>' : '—' %></td></tr>
         <tr><td style="color:#888;padding:6px 12px 6px 0;">Roll Number</td><td><%= student.roll_number %></td></tr>
         <tr><td style="color:#888;padding:6px 12px 6px 0;">Monthly Fee</td><td><strong>Rs <%= Number(student.monthly_fee).toLocaleString() %></strong></td></tr>
         <tr><td style="color:#888;padding:6px 12px 6px 0;">Admission Date</td><td><%= student.admission_date %></td></tr>
@@ -117,5 +118,61 @@
 </div>
 
 <div class="btn-row">
+  <a href="/students/edit/<%= student.id %>" class="btn btn-primary">✏️ Edit Student</a>
   <a href="/students/manage" class="btn btn-secondary">← Back to Students</a>
 </div>
+
+<% if (student.status === 'active') { %>
+<div class="card" style="margin-top:24px; border: 1px solid #fee2e2;">
+  <h3 style="color:#dc2626;">⚠️ Student Actions</h3>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+
+    <div>
+      <p style="font-size:13px; color:#666; margin-bottom:12px;">Mark this student as having left the school. Their record will be preserved in the Alumni section.</p>
+      <form method="POST" action="/students/mark-left/<%= student.id %>">
+        <div class="form-group" style="margin-bottom:10px;">
+          <label>Leaving Date *</label>
+          <input type="date" name="leaving_date" required />
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label>Reason for Leaving *</label>
+          <select name="leaving_reason" required>
+            <option value="">Select reason</option>
+            <option value="Transfer">Transfer</option>
+            <option value="Family Reasons">Family Reasons</option>
+            <option value="Financial Issues">Financial Issues</option>
+            <option value="Expulsion">Expulsion</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-danger">🚪 Mark as Left</button>
+      </form>
+    </div>
+
+    <div>
+      <p style="font-size:13px; color:#666; margin-bottom:12px;">Mark this student as graduated. They will be moved to the Graduated section under their graduation year.</p>
+      <form method="POST" action="/students/mark-graduated/<%= student.id %>">
+        <div class="form-group" style="margin-bottom:10px;">
+          <label>Graduation Year *</label>
+          <input type="number" name="graduation_year"
+                 value="<%= new Date().getFullYear() %>" min="2000" max="2099" required />
+        </div>
+        <button type="submit" class="btn btn-secondary" style="background:#1a1a1a; color:#f5c518;">🎓 Mark as Graduated</button>
+      </form>
+    </div>
+
+  </div>
+</div>
+<% } else { %>
+<div class="card" style="margin-top:24px; border:1px solid #bbf7d0;">
+  <h3>Reactivate Student</h3>
+  <p style="font-size:13px; color:#666; margin-bottom:12px;">
+    This student is currently marked as <strong><%= student.status %></strong>.
+    If this was a mistake or the student has returned, you can reactivate them.
+  </p>
+  <form method="POST" action="/students/reactivate/<%= student.id %>">
+    <button type="submit" class="btn btn-success">✅ Reactivate Student</button>
+  </form>
+</div>
+<% } %>

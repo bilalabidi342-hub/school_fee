@@ -33,6 +33,7 @@
           <th>Student Name</th>
           <th>Father's Name</th>
           <th>Class</th>
+          <th>Section</th>
           <th>Monthly Fee</th>
           <th>Status</th>
           <th>Action</th>
@@ -51,6 +52,7 @@
           </td>
           <td><%= s.father_name || '—' %></td>
           <td><span class="badge badge-yellow"><%= s.class_name %></span></td>
+          <td><%= s.section ? '<span class="badge badge-blue">' + s.section + '</span>' : '—' %></td>
           <td>Rs <%= Number(s.monthly_fee).toLocaleString() %></td>
           <td>
             <span class="badge <%= s.status === 'active' ? 'badge-green' : 'badge-gray' %>">
@@ -68,3 +70,5 @@
   <p style="margin-top:12px; font-size:13px; color:#888;"><%= students.length %> student(s) found</p>
   <% } %>
 </div>
+
+

@@ -9,7 +9,8 @@ db.pragma('foreign_keys = ON');
 db.exec(`
   CREATE TABLE IF NOT EXISTS classes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL UNIQUE
+    name TEXT NOT NULL UNIQUE,
+    default_fee REAL
   );
 
   CREATE TABLE IF NOT EXISTS students (
@@ -26,15 +27,25 @@ db.exec(`
     date_of_birth TEXT,
     allergy TEXT,
     previous_school TEXT,
+    section TEXT,
     class_id INTEGER NOT NULL,
     roll_number TEXT NOT NULL,
     monthly_fee REAL NOT NULL,
     status TEXT NOT NULL DEFAULT 'active',
     admission_date TEXT NOT NULL,
+    leaving_date TEXT,
+    leaving_reason TEXT,
+    graduation_year INTEGER,
     FOREIGN KEY (class_id) REFERENCES classes(id),
     UNIQUE (class_id, roll_number)
   );
+
   CREATE TABLE IF NOT EXISTS banks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE
+  );
+
+  CREATE TABLE IF NOT EXISTS sections (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE
   );
@@ -59,6 +70,12 @@ db.exec(`
     bank_used TEXT,
     status TEXT NOT NULL DEFAULT 'unpaid',
     receipt_number TEXT,
+    books_fee REAL NOT NULL DEFAULT 0,
+    uniform_fee REAL NOT NULL DEFAULT 0,
+    misc_fee REAL NOT NULL DEFAULT 0,
+    books_paid INTEGER NOT NULL DEFAULT 0,
+    uniform_paid INTEGER NOT NULL DEFAULT 0,
+    misc_paid INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (student_id) REFERENCES students(id),
     UNIQUE (student_id, year, month)
   );
