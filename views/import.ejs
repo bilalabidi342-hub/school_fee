@@ -1,0 +1,175 @@
+<div class="page-header">
+  <h1>📂 Import Students from Excel</h1>
+  <p>Upload your school's Excel file to bulk-import student records</p>
+</div>
+
+<% if (typeof error !== 'undefined' && error) { %>
+  <div class="alert alert-error">❌ <%= error %></div>
+<% } %>
+<% if (typeof success !== 'undefined' && success) { %>
+  <div class="alert alert-success">✅ <%= success %></div>
+<% } %>
+
+<!-- STEP 1: Upload -->
+<% if (step === 'upload') { %>
+<div class="card" style="max-width:600px;">
+  <h3>Step 1 — Upload Excel File</h3>
+  <p style="font-size:14px; color:#666; margin-bottom:20px;">
+    Upload your existing student records in <strong>.xlsx</strong> or <strong>.xls</strong> format.
+    The first row must be the column headers. You'll be able to match your columns
+    to the correct fields before anything is saved.
+  </p>
+
+  <form method="POST" action="/import/upload" enctype="multipart/form-data">
+    <div class="form-group" style="margin-bottom:20px;">
+      <label>Select Excel File</label>
+      <input type="file" name="excel_file" accept=".xlsx,.xls,.csv"
+             style="width:100%; padding:10px; border:2px dashed #f5c518; border-radius:8px; background:#fffdf0;" required />
+    </div>
+    <button type="submit" class="btn btn-primary">📤 Upload & Preview</button>
+  </form>
+
+  <div class="alert alert-info" style="margin-top:20px;">
+    <strong>Tips:</strong><br/>
+    • Your Excel file can have column names in any language or format — you'll map them manually<br/>
+    • The system will try to auto-match common column names<br/>
+    • Duplicate roll numbers in the same class will be skipped automatically<br/>
+    • You can import students class by class or all at once
+  </div>
+</div>
+<% } %>
+
+<!-- STEP 2: Map columns -->
+<% if (step === 'map') { %>
+<div class="card">
+  <h3>Step 2 — Match Your Columns</h3>
+  <p style="font-size:14px; color:#666; margin-bottom:8px;">
+    Your file has <strong><%= rowCount %> students</strong> and <strong><%= columns.length %> columns</strong>.
+    Match each field below to the correct column from your file.
+    Fields marked * are required.
+  </p>
+
+  <!-- Preview table -->
+  <div style="margin-bottom:20px;">
+    <p style="font-size:13px; font-weight:600; color:#888; margin-bottom:8px;">PREVIEW (first 3 rows)</p>
+    <div class="table-wrap" style="border:1px solid #eee; border-radius:8px; overflow:hidden;">
+      <table>
+        <thead>
+          <tr>
+            <% columns.forEach(col => { %>
+              <th><%= col %></th>
+            <% }) %>
+          </tr>
+        </thead>
+        <tbody>
+          <% preview.forEach(row => { %>
+          <tr>
+            <% columns.forEach(col => { %>
+              <td style="max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                <%= row[col] || '—' %>
+              </td>
+            <% }) %>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <form method="POST" action="/import/confirm">
+    <input type="hidden" name="rawData" value="<%= rawData %>" />
+
+    <p style="font-weight:600; margin-bottom:14px; font-size:15px; border-left:3px solid #f5c518; padding-left:10px;">
+      Column Mapping
+    </p>
+
+    <div class="form-grid" style="margin-bottom:24px;">
+      <% requiredFields.forEach(field => { %>
+      <div class="form-group">
+        <label><%= field.label %> <%= field.required ? '*' : '' %></label>
+        <select name="mapping[<%= field.key %>]">
+          <option value="__skip__">— Skip this field —</option>
+          <% columns.forEach(col => { %>
+            <option value="<%= col %>"
+              <%= autoMap[field.key] === col ? 'selected' : '' %>>
+              <%= col %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <% }) %>
+    </div>
+
+    <p style="font-weight:600; margin-bottom:14px; font-size:15px; border-left:3px solid #f5c518; padding-left:10px;">
+      Default Values
+      <span style="font-weight:400; font-size:13px; color:#888;">— used when a row has no value for that field</span>
+    </p>
+
+    <div class="form-grid" style="margin-bottom:24px;">
+      <div class="form-group">
+        <label>Default Class (if not in file)</label>
+        <select name="default_class_id">
+          <option value="">No default</option>
+          <% classes.forEach(cls => { %>
+            <option value="<%= cls.id %>"><%= cls.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Default Section (if not in file)</label>
+        <select name="default_section">
+          <option value="">No default</option>
+          <% sections.forEach(s => { %>
+            <option value="<%= s.name %>"><%= s.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Default Monthly Fee (if not in file)</label>
+        <input type="number" name="default_monthly_fee" placeholder="e.g. 3500" min="0" />
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="submit" class="btn btn-success">✅ Import <%= rowCount %> Students</button>
+      <a href="/import" class="btn btn-secondary">← Start Over</a>
+    </div>
+  </form>
+</div>
+<% } %>
+
+<!-- STEP 3: Result -->
+<% if (step === 'result') { %>
+<div class="card" style="max-width:600px;">
+  <h3>Import Complete</h3>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px;">
+    <div class="stat-card green">
+      <div class="label">Successfully Imported</div>
+      <div class="value"><%= imported %></div>
+      <div class="sub">students added</div>
+    </div>
+    <div class="stat-card red">
+      <div class="label">Skipped</div>
+      <div class="value"><%= skipped %></div>
+      <div class="sub">rows not imported</div>
+    </div>
+  </div>
+
+  <% if (errors.length > 0) { %>
+  <div style="margin-bottom:20px;">
+    <p style="font-size:13px; font-weight:600; color:#888; margin-bottom:8px;">SKIP REASONS</p>
+    <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px; max-height:200px; overflow-y:auto;">
+      <% errors.forEach(e => { %>
+        <div style="font-size:13px; color:#dc2626; padding:3px 0; border-bottom:1px solid #fee2e2;"><%= e %></div>
+      <% }) %>
+    </div>
+  </div>
+  <% } %>
+
+  <div class="btn-row">
+    <a href="/students/manage" class="btn btn-primary">👥 View All Students</a>
+    <a href="/import" class="btn btn-secondary">📂 Import Another File</a>
+  </div>
+</div>
+<% } %>

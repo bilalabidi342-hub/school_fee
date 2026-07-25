@@ -67,15 +67,26 @@
       <div>
         <div style="font-size:13px; color:#888;">Fee Breakdown</div>
         <div style="font-size:14px;">Base fee: <strong>Rs <%= Number(payment.amount_due).toLocaleString() %></strong></div>
+        <% if (payment.books_fee > 0) { %>
+          <div style="font-size:14px; color:#1d4ed8;">📚 Books: <strong>Rs <%= Number(payment.books_fee).toLocaleString() %></strong></div>
+        <% } %>
+        <% if (payment.uniform_fee > 0) { %>
+          <div style="font-size:14px; color:#1d4ed8;">👕 Uniform: <strong>Rs <%= Number(payment.uniform_fee).toLocaleString() %></strong></div>
+        <% } %>
+        <% if (payment.misc_fee > 0) { %>
+          <div style="font-size:14px; color:#1d4ed8;">📋 Misc: <strong>Rs <%= Number(payment.misc_fee).toLocaleString() %></strong></div>
+        <% } %>
         <% if (isPastDeadline) { %>
-          <div style="font-size:14px; color:#dc2626;">Fine (10%): <strong>Rs <%= Number(payment.amount_due * 0.10).toLocaleString() %></strong></div>
-          <div style="font-size:15px; font-weight:700; color:#dc2626;">
-            Total: Rs <%= Number(payment.amount_due * 1.10).toLocaleString() %>
-          </div>
-        <% } else { %>
-          <div style="font-size:15px; font-weight:700; color:#16a34a;">
-            Total: Rs <%= Number(payment.amount_due).toLocaleString() %>
-          </div>
+          <div style="font-size:14px; color:#dc2626;">⚠️ Fine (10%): <strong>Rs <%= Number(payment.amount_due * 0.10).toLocaleString() %></strong></div>
+        <% } %>
+        <% const extraCharges = (payment.books_fee||0) + (payment.uniform_fee||0) + (payment.misc_fee||0); %>
+        <% const fine = isPastDeadline ? payment.amount_due * 0.10 : 0; %>
+        <% const grandTotal = payment.amount_due + extraCharges + fine; %>
+        <div style="margin-top:6px; padding-top:6px; border-top:1px solid #e0d8a0; font-size:15px; font-weight:700; color:<%= isPastDeadline ? '#dc2626' : '#16a34a' %>;">
+          Total: Rs <%= Number(grandTotal).toLocaleString() %>
+        </div>
+        <% if (extraCharges > 0) { %>
+          <div style="font-size:11px; color:#888; margin-top:2px;">Includes Rs <%= Number(extraCharges).toLocaleString() %> extra charges</div>
         <% } %>
       </div>
       <div>

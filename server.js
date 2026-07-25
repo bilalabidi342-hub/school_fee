@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const db = require('./db');
+const importRouter = require('./routes/import');
 
 const app = express();
 
@@ -9,6 +10,7 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/import', importRouter);
 
 // Helper: render a page inside the layout
 function renderPage(res, page, title, data = {}) {
