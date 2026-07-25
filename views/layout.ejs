@@ -25,15 +25,26 @@
       <a href="/import" class="<%= page === 'import' ? 'active' : '' %>">📂 Import from Excel</a>
       
       <span class="nav-section">Fees</span>
-      <a href="/payments/record" class="<%= page === 'record-payment' ? 'active' : '' %>">💳 Record Payment</a>
-      <a href="/payments/defaulters" class="<%= page === 'defaulters' ? 'active' : '' %>">⚠️ Defaulters</a>
-      <a href="/payments/monthly-summary" class="<%= page === 'summary' ? 'active' : '' %>">📈 Monthly Summary</a>
-      <a href="/extra-charges/manage" class="<%= page === 'extra-charges' ? 'active' : '' %>">📚 Extra Charges</a>
-      <a href="/reports/export" class="<%= page === 'export' ? 'active' : '' %>">📥 Export Reports</a>
+      <a href="/payments/record" class="<%= page === 'record-payment' ? 'active' : '' %>"> Record Payment</a>
+      <a href="/payments/defaulters" class="<%= page === 'defaulters' ? 'active' : '' %>"> Defaulters</a>
+      <a href="/payments/monthly-summary" class="<%= page === 'summary' ? 'active' : '' %>"> Monthly Summary</a>
+      <a href="/extra-charges/manage" class="<%= page === 'extra-charges' ? 'active' : '' %>"> Extra Charges</a>
+      <a href="/reports/export" class="<%= page === 'export' ? 'active' : '' %>"> Export Reports</a>
 
       <span class="nav-section">Settings</span>
-      <a href="/deadlines/manage" class="<%= page === 'deadlines' ? 'active' : '' %>">📅 Fee Deadlines</a>
-      <a href="/classes/manage" class="<%= page === 'classes' ? 'active' : '' %>">🏫 Manage Classes</a>
+      <a href="/deadlines/manage" class="<%= page === 'deadlines' ? 'active' : '' %>"> Fee Deadlines</a>
+      <a href="/classes/manage" class="<%= page === 'classes' ? 'active' : '' %>"> Manage Classes</a>
+
+      <span class="nav-section">Account</span>
+      <a href="/change-password">🔑 Change Password</a>
+      <form method="POST" action="/logout" style="padding:0 12px 16px;">
+        <button type="submit"
+          style="width:100%; padding:9px; background:rgba(255,255,255,0.08);
+                 color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.15);
+                 border-radius:8px; font-size:13px; cursor:pointer; text-align:left;">
+          🚪 Logout
+        </button>
+      </form>
     </nav>
   </aside>
 

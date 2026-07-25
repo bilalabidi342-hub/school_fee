@@ -1,7 +1,8 @@
 const express = require('express');
 const path = require('path');
+const session = require('express-session');
+const bcrypt = require('bcrypt');
 const db = require('./db');
-const importRouter = require('./routes/import');
 
 const app = express();
 
@@ -10,7 +11,20 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/import', importRouter);
+
+// Session setup
+app.use(session({
+  secret: 'iiui-fee-manager-secret-2026',
+  resave: false,
+  saveUninitialized: false,
+  cookie: { maxAge: 8 * 60 * 60 * 1000 } // 8 hours
+}));
+
+// Auth middleware — protects every route
+function requireLogin(req, res, next) {
+  if (req.session && req.session.loggedIn) return next();
+  res.redirect('/login');
+}
 
 // Helper: render a page inside the layout
 function renderPage(res, page, title, data = {}) {
@@ -25,8 +39,47 @@ function renderPage(res, page, title, data = {}) {
   );
 }
 
+// ─── PUBLIC ROUTES (no login required) ──────────────────────────
+
+// GET login page
+app.get('/login', (req, res) => {
+  if (req.session && req.session.loggedIn) return res.redirect('/');
+  res.render('login', { error: null, title: 'Login — IIUI Fee Manager' });
+});
+
+// POST login
+app.post('/login', (req, res) => {
+  const { username, password } = req.body;
+
+  if (!username || !password) {
+    return res.render('login', { error: 'Username and password are required.', title: 'Login — IIUI Fee Manager' });
+  }
+
+  const admin = db.prepare('SELECT * FROM admin WHERE username = ?').get(username.trim());
+  if (!admin) {
+    return res.render('login', { error: 'Invalid username or password.', title: 'Login — IIUI Fee Manager' });
+  }
+
+  const match = bcrypt.compareSync(password, admin.password_hash);
+  if (!match) {
+    return res.render('login', { error: 'Invalid username or password.', title: 'Login — IIUI Fee Manager' });
+  }
+
+  req.session.loggedIn = true;
+  req.session.username = admin.username;
+  res.redirect('/');
+});
+
+// POST logout
+app.post('/logout', (req, res) => {
+  req.session.destroy();
+  res.redirect('/login');
+});
+
+// ─── PROTECTED ROUTES (login required) ──────────────────────────
+
 // Dashboard
-app.get('/', (req, res) => {
+app.get('/', requireLogin, (req, res) => {
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth() + 1;
@@ -54,13 +107,12 @@ app.get('/', (req, res) => {
     totalPaid: summary.total_paid || 0,
     totalUnpaid: totalStudents.count - (summary.total_paid || 0),
     totalCollected: summary.grand_total || 0,
-    deadline,
-    isPastDeadline
+    deadline, isPastDeadline
   });
 });
 
-// Generate payment rows (dashboard button)
-app.post('/payments/generate', (req, res) => {
+// Generate payment rows
+app.post('/payments/generate', requireLogin, (req, res) => {
   const { year, month } = req.body;
   const activeStudents = db.prepare(`SELECT id, monthly_fee FROM students WHERE status = 'active'`).all();
   const existing = db.prepare(`SELECT student_id FROM payments WHERE year = ? AND month = ?`).all(year, month);
@@ -72,20 +124,56 @@ app.post('/payments/generate', (req, res) => {
   res.redirect('/');
 });
 
-// Route files
+// Change password page
+app.get('/change-password', requireLogin, (req, res) => {
+  res.render('change-password', {
+    error: null, success: null,
+    title: 'Change Password — IIUI Fee Manager'
+  });
+});
+
+app.post('/change-password', requireLogin, (req, res) => {
+  const { current_password, new_password, confirm_password } = req.body;
+  const admin = db.prepare('SELECT * FROM admin WHERE username = ?').get(req.session.username);
+
+  const render = (error, success) => {
+    res.render('change-password', { error, success, title: 'Change Password — IIUI Fee Manager' });
+  };
+
+  if (!current_password || !new_password || !confirm_password) {
+    return render('All fields are required.', null);
+  }
+  if (!bcrypt.compareSync(current_password, admin.password_hash)) {
+    return render('Current password is incorrect.', null);
+  }
+  if (new_password.length < 6) {
+    return render('New password must be at least 6 characters.', null);
+  }
+  if (new_password !== confirm_password) {
+    return render('New passwords do not match.', null);
+  }
+
+  const newHash = bcrypt.hashSync(new_password, 10);
+  db.prepare('UPDATE admin SET password_hash = ? WHERE username = ?').run(newHash, req.session.username);
+  render(null, 'Password changed successfully.');
+});
+
+// Route files — all protected by requireLogin
 const classesRouter = require('./routes/classes');
 const studentsRouter = require('./routes/students');
 const paymentsRouter = require('./routes/payments');
 const deadlinesRouter = require('./routes/deadlines');
 const extraChargesRouter = require('./routes/extra-charges');
 const reportsRouter = require('./routes/reports');
+const importRouter = require('./routes/import');
 
-app.use('/classes', classesRouter);
-app.use('/students', studentsRouter);
-app.use('/payments', paymentsRouter);
-app.use('/deadlines', deadlinesRouter);
-app.use('/extra-charges', extraChargesRouter);
-app.use('/reports', reportsRouter);
+app.use('/classes', requireLogin, classesRouter);
+app.use('/students', requireLogin, studentsRouter);
+app.use('/payments', requireLogin, paymentsRouter);
+app.use('/deadlines', requireLogin, deadlinesRouter);
+app.use('/extra-charges', requireLogin, extraChargesRouter);
+app.use('/reports', requireLogin, reportsRouter);
+app.use('/import', requireLogin, importRouter);
 
 const PORT = 3000;
 app.listen(PORT, () => {
